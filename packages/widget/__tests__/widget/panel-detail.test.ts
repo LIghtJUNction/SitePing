@@ -934,6 +934,10 @@ describe("DetailView", () => {
   // -------------------------------------------------------------------------
 
   describe("date formatting", () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
     it("falls back to raw string when Date construction throws", () => {
       // Override toLocaleString on Date to throw, exercising the catch branch
       const original = Date.prototype.toLocaleString;
@@ -951,14 +955,23 @@ describe("DetailView", () => {
       }
     });
 
-    it.each(["fr", "de-DE", "en-GB"])("formats both timestamps in the local time zone for %s", (locale) => {
+    it.each([
+      ["fr", "fr"],
+      ["de-DE", "de-DE"],
+      ["en-GB", "en-GB"],
+      ["en_US", "en"],
+    ])("formats both local timestamps for %s using %s", (locale, expectedLocale) => {
+      // The two dates straddle the spring DST change. Keep this non-UTC even on CI.
+      const timeZone = "America/New_York";
+      vi.stubEnv("TZ", timeZone);
       const { view, host } = createView(locale);
       const createdAt = "2024-03-09T23:55:00.000Z";
       const resolvedAt = "2024-03-10T07:01:00.000Z";
       view.show(makeFeedback({ status: "resolved", createdAt, resolvedAt }), 1);
 
       const format = (iso: string) =>
-        new Date(iso).toLocaleString(locale, {
+        new Date(iso).toLocaleString(expectedLocale, {
+          timeZone,
           year: "numeric",
           month: "long",
           day: "numeric",

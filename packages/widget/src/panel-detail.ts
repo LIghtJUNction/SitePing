@@ -895,7 +895,12 @@ export class DetailView {
     locale: string,
   ) {
     this.t = t;
-    this.locale = locale;
+    try {
+      this.locale = Intl.getCanonicalLocales(locale)[0] ?? "en";
+    } catch {
+      // A malformed host locale (e.g. "en_US") would make toLocaleString throw.
+      this.locale = "en";
+    }
 
     // Root container
     this.element = el("div", { class: "sp-detail" });
