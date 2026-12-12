@@ -1160,7 +1160,7 @@ export class DetailView {
     // Date
     this.addMetaRow(meta, ICON_CALENDAR, this.t("detail.date"), () => {
       const value = el("div", { class: "sp-detail-meta-value" });
-      setText(value, formatFullDate(feedback.createdAt, this.locale.startsWith("fr") ? "fr" : "en"));
+      setText(value, formatFullDate(feedback.createdAt, this.locale));
       return value;
     });
 
@@ -1188,7 +1188,7 @@ export class DetailView {
       const resolvedDate = feedback.resolvedAt;
       this.addMetaRow(meta, ICON_CHECK, this.t("detail.resolvedAt"), () => {
         const value = el("div", { class: "sp-detail-meta-value sp-detail-meta-value--secondary" });
-        setText(value, formatFullDate(resolvedDate, this.locale.startsWith("fr") ? "fr" : "en"));
+        setText(value, formatFullDate(resolvedDate, this.locale));
         return value;
       });
     }
