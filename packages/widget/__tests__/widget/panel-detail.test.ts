@@ -934,6 +934,10 @@ describe("DetailView", () => {
   // -------------------------------------------------------------------------
 
   describe("date formatting", () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
     it("falls back to raw string when Date construction throws", () => {
       // Override toLocaleString on Date to throw, exercising the catch branch
       const original = Date.prototype.toLocaleString;
@@ -951,30 +955,34 @@ describe("DetailView", () => {
       }
     });
 
-    it("uses 'fr' locale formatting when i18n is French", () => {
-      const fr = createView("fr");
-      const fb = makeFeedback({ createdAt: "2024-01-15T10:00:00.000Z" });
-      fr.view.show(fb, 1);
-      // The fr locale should produce a string with French month names — assert the string is non-empty
-      const text = fr.view.element.textContent ?? "";
-      expect(text.length).toBeGreaterThan(0);
-      fr.view.destroy();
-      fr.host.remove();
-    });
+    it.each([
+      ["fr", "fr"],
+      ["de-DE", "de-DE"],
+      ["en-GB", "en-GB"],
+      ["en_US", "en"],
+    ])("formats both local timestamps for %s using %s", (locale, expectedLocale) => {
+      // The two dates straddle the spring DST change. Keep this non-UTC even on CI.
+      const timeZone = "America/New_York";
+      vi.stubEnv("TZ", timeZone);
+      const { view, host } = createView(locale);
+      const createdAt = "2024-03-09T23:55:00.000Z";
+      const resolvedAt = "2024-03-10T07:01:00.000Z";
+      view.show(makeFeedback({ status: "resolved", createdAt, resolvedAt }), 1);
 
-    it("uses 'fr' locale formatting for resolvedAt when i18n is French", () => {
-      const fr = createView("fr");
-      const fb = makeFeedback({
-        status: "resolved",
-        resolvedAt: "2024-02-01T12:00:00.000Z",
-      });
-      fr.view.show(fb, 1);
-      // The fr locale should generate a French-formatted date for the resolvedAt row
-      const secondaryVal = fr.view.element.querySelector<HTMLElement>(".sp-detail-meta-value--secondary");
-      expect(secondaryVal).not.toBeNull();
-      expect(secondaryVal!.textContent!.length).toBeGreaterThan(0);
-      fr.view.destroy();
-      fr.host.remove();
+      const format = (iso: string) =>
+        new Date(iso).toLocaleString(expectedLocale, {
+          timeZone,
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+      expect(view.element.textContent).toContain(format(createdAt));
+      const resolved = view.element.querySelector(".sp-detail-meta-value--secondary");
+      expect(resolved?.textContent).toBe(format(resolvedAt));
+      view.destroy();
+      host.remove();
     });
   });
 

@@ -895,7 +895,12 @@ export class DetailView {
     locale: string,
   ) {
     this.t = t;
-    this.locale = locale;
+    try {
+      this.locale = Intl.getCanonicalLocales(locale)[0] ?? "en";
+    } catch {
+      // A malformed host locale (e.g. "en_US") would make toLocaleString throw.
+      this.locale = "en";
+    }
 
     // Root container
     this.element = el("div", { class: "sp-detail" });
@@ -1160,7 +1165,7 @@ export class DetailView {
     // Date
     this.addMetaRow(meta, ICON_CALENDAR, this.t("detail.date"), () => {
       const value = el("div", { class: "sp-detail-meta-value" });
-      setText(value, formatFullDate(feedback.createdAt, this.locale.startsWith("fr") ? "fr" : "en"));
+      setText(value, formatFullDate(feedback.createdAt, this.locale));
       return value;
     });
 
@@ -1188,7 +1193,7 @@ export class DetailView {
       const resolvedDate = feedback.resolvedAt;
       this.addMetaRow(meta, ICON_CHECK, this.t("detail.resolvedAt"), () => {
         const value = el("div", { class: "sp-detail-meta-value sp-detail-meta-value--secondary" });
-        setText(value, formatFullDate(resolvedDate, this.locale.startsWith("fr") ? "fr" : "en"));
+        setText(value, formatFullDate(resolvedDate, this.locale));
         return value;
       });
     }
